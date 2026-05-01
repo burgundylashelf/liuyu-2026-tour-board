@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>宇宙诗人 · 曼谷场</title>
+<style>
+:root{
+  --paper:#faf7f2;--paper2:#f4ede0;--paper3:#ede3d0;
+  --ink:#2c1f14;--ink2:#6b5240;--ink3:#a0896e;--ink4:#c8b89a;
+  --red:#b5261e;--redbg:#fdf0ee;
+  --jade:#2a6048;--jadebg:#edf7f3;
+  --gold:#9a6f1a;--goldbg:#fdf7e8;
+  --blue:#1e4a7a;--bluebg:#edf3fc;
+  --mist:#7a7060;--mistbg:#f5f3ee;
+  --border:#d8cdb8;--border2:#c4b89e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--paper);color:var(--ink);font-size:14px;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+}
+
+/* Header */
+.header{
+  background:linear-gradient(160deg,#f9f3e8,#f2e8d4);
+  border-bottom:2px solid var(--border2);padding:14px 16px 10px;
+  position:sticky;top:0;z-index:100;
+}
+.eyebrow{font-size:9px;letter-spacing:.2em;color:var(--red);text-transform:uppercase;margin-bottom:2px}
+.header h2{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:.04em}
+.sub{font-size:10px;color:var(--ink2);margin-top:2px}
+.stats{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.stat{background:rgba(255,255,255,.6);border:1px solid var(--border);border-radius:6px;padding:4px 8px;text-align:center;min-width:44px}
+.stat .n{font-size:13px;font-weight:700;line-height:1.1}
+.stat .l{font-size:8px;color:var(--ink2)}
+.sg .n{color:var(--jade)}.sy .n{color:var(--gold)}.sm .n{color:var(--mist)}.sr .n{color:var(--red)}
+
+/* Toolbar */
+.toolbar{display:flex;gap:6px;padding:8px 16px;background:var(--paper2);border-bottom:1px solid var(--border);align-items:center;flex-wrap:wrap}
+.btn{background:rgba(255,255,255,.7);border:1px solid var(--border2);color:var(--ink2);padding:3px 10px;border-radius:14px;cursor:pointer;font-size:10px;transition:all .15s}
+.btn.act{border-color:var(--red);color:var(--red);background:var(--redbg)}
+.btn.gc{border-color:var(--jade);color:var(--jade)}.btn.gc:active{background:var(--jadebg)}
+.spacer{flex:1}
+.saved{font-size:9px;color:var(--jade);opacity:0;transition:opacity .4s}
+.saved.on{opacity:1}
+
+/* Legend */
+.legend{display:flex;gap:8px;flex-wrap:wrap;padding:6px 16px;font-size:9px;color:var(--ink2);border-bottom:1px solid var(--border)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:2px;flex-shrink:0}
+
+/* Song list */
+.list{padding:0 0 80px}
+.song-row{
+  display:flex;align-items:center;padding:11px 16px;
+  border-bottom:1px solid var(--border);cursor:pointer;
+  transition:background .12s;gap:8px;
+}
+.song-row:active{background:var(--paper2)}
+.song-row.hl{background:var(--goldbg)}
+.song-row.hl:active{background:#faf0d8}
+.song-num{font-size:12px;font-weight:700;color:var(--ink3);min-width:22px}
+.song-info{flex:1;min-width:0}
+.song-title{font-size:14px;font-weight:600;color:var(--ink);line-height:1.2}
+.song-note{font-size:9px;color:var(--ink3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-badge{display:inline-block;font-size:7px;padding:1px 4px;border-radius:2px;margin-left:4px}
+.song-badge.hl{background:var(--goldbg);color:var(--gold)}
+.song-badge.warn{background:var(--redbg);color:var(--red)}
+.song-badge.info{background:var(--bluebg);color:var(--blue)}
+.song-dots{display:flex;gap:2px;flex-shrink:0}
+.song-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.song-dot.d{background:var(--jade)}
+.song-dot.w{background:var(--gold)}
+.song-dot.n{background:var(--ink4)}
+.song-dot.t{background:var(--red)}
+.song-arrow{color:var(--ink4);font-size:10px;margin-left:2px}
+
+/* Modal overlay */
+.overlay{
+  display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(44,31,20,.35);z-index:200;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+}
+.overlay.show{display:block}
+.modal{
+  background:var(--paper);margin:12px;border-radius:12px;
+  border:1px solid var(--border2);box-shadow:0 8px 32px rgba(44,31,20,.15);
+  overflow:hidden;
+}
+.modal-header{
+  padding:14px 16px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:flex-start;
+  background:var(--paper2);position:sticky;top:0;z-index:10;
+}
+.modal-title{font-size:16px;font-weight:700;color:var(--ink)}
+.modal-sub{font-size:10px;color:var(--ink2);margin-top:2px}
+.modal-close{background:none;border:none;font-size:22px;color:var(--ink3);cursor:pointer;padding:4px 8px}
+
+/* Stage section in modal */
+.stage{padding:12px 16px;border-bottom:1px solid var(--border)}
+.stage-name{font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:8px;letter-spacing:.04em}
+.stage-fields{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:2px;min-width:80px}
+.field.wide{min-width:120px}
+.field-label{font-size:9px;color:var(--ink3)}
+.field-val{
+  padding:6px 8px;border:1px solid var(--border);border-radius:6px;
+  font-size:12px;color:var(--ink);background:rgba(255,255,255,.5);
+  cursor:pointer;min-height:30px;display:flex;align-items:center;
+  transition:border-color .15s;
+}
+.field-val:active{border-color:var(--red)}
+.field-val.empty{color:var(--ink4);font-style:italic}
+.field-val.d{color:var(--jade)}.field-val.w{color:var(--gold)}.field-val.n{color:var(--ink4)}.field-val.t{color:var(--red)}
+.field-val input{
+  border:none;background:transparent;font-size:12px;color:var(--ink);
+  width:100%;outline:none;font-family:inherit;
+}
+.field-val input::placeholder{color:var(--ink4)}
+
+/* Toggle pill */
+.toggle{
+  display:flex;border-radius:6px;overflow:hidden;border:1px solid var(--border);
+  font-size:11px;
+}
+.toggle span{
+  padding:5px 10px;cursor:pointer;transition:all .12s;
+  color:var(--ink3);background:rgba(255,255,255,.4);
+}
+.toggle span.on{background:var(--jadebg);color:var(--jade);font-weight:600}
+.toggle span.off{background:var(--redbg);color:var(--red)}
+
+/* Status picker in modal */
+.sp-options{display:flex;flex-wrap:wrap;gap:4px}
+.sp-opt{
+  padding:4px 8px;border-radius:12px;border:1px solid var(--border);
+  font-size:10px;cursor:pointer;color:var(--ink2);
+  background:rgba(255,255,255,.4);transition:all .12s;
+}
+.sp-opt.sel{border-color:var(--red);color:var(--red);background:var(--redbg)}
+.sp-opt:active{background:var(--paper2)}
+
+/* Note input */
+.note-inp{
+  width:100%;background:transparent;border:1px dashed var(--border);
+  border-radius:4px;color:var(--ink2);font-size:10px;
+  padding:5px 6px;outline:none;font-family:inherit;
+  margin-top:6px;resize:none;
+}
+.note-inp::placeholder{color:var(--ink4)}
+.note-inp:focus{border-color:var(--red);background:rgba(255,255,255,.5)}
+
+/* Footer */
+.footer{
+  position:fixed;bottom:0;left:0;right:0;background:var(--paper2);
+  border-top:1px solid var(--border);padding:8px 16px;
+  font-size:9px;color:var(--ink3);display:flex;justify-content:space-between;
+  z-index:50;
+}
+
+/* NA display */
+.st-na{color:var(--ink4);font-size:12px;padding:6px 8px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">制作统筹看板 · 手机版</div>
+  <h2>刘宇2026「宇宙诗人」· 曼谷场</h2>
+  <div class="sub">2026年5月23日 · Union Hall Bangkok · <span id="srcBadge" style="color:var(--jade);font-weight:500">发布版</span></div>
+  <div class="stats">
+    <div class="stat sg"><div class="n" id="s-done">0</div><div class="l">已完成</div></div>
+    <div class="stat sy"><div class="n" id="s-wip">0</div><div class="l">进行中</div></div>
+    <div class="stat sm"><div class="n" id="s-wait">0</div><div class="l">未启动</div></div>
+    <div class="stat sr"><div class="n" id="s-tbd">0</div><div class="l">TBD</div></div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <span style="font-size:10px;color:var(--ink2)">筛选：</span>
+  <button class="btn act" onclick="filt('all',this)">全部</button>
+  <button class="btn" onclick="filt('wip',this)">进行中</button>
+  <button class="btn" onclick="filt('done',this)">已完成</button>
+  <div class="spacer"></div>
+  <span class="saved" id="saveInd">已保存 ✓</span>
+  <button class="btn gc" onclick="exportData()">导出</button>
+  <button class="btn" onclick="document.getElementById('imp').click()">导入</button>
+  <input type="file" id="imp" accept=".json" style="display:none" onchange="importData(event)">
+</div>
+
+<div class="legend">
+  <span><span class="dot" style="background:var(--jade)"></span>已完成</span>
+  <span><span class="dot" style="background:var(--gold)"></span>进行中</span>
+  <span><span class="dot" style="background:var(--ink4)"></span>N/A</span>
+  <span><span class="dot" style="background:var(--red)"></span>TBD</span>
+  <span style="margin-left:4px;color:var(--ink3)">点击展开编辑</span>
+</div>
+
+<div class="list" id="songList"></div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<div class="footer">
+  <span>曼谷场 · 凌零</span><span id="lastSave"></span>
+</div>
+
+<script>
+const SONGS=[
+  {num:1,title:'壁上观',note:'大花瓣保留',sp:''},
+  {num:2,title:'漠',note:'',sp:''},
+  {num:3,title:'思君朝与暮',note:'无竹帘，有长绸',sp:''},
+  {num:4,title:'长安月',note:'',sp:''},
+  {num:5,title:'诗剑行',note:'酒葫芦、剑保留',sp:''},
+  {num:6,title:'卸甲',note:'无盾牌',sp:''},
+  {num:7,title:'莫问归期',note:'红色亮片',sp:''},
+  {num:8,title:'入画江南',note:'1=C · BPM120',sp:'★ 当前重点',hl:true},
+  {num:9,title:'画中游',note:'淡蓝色扇子',sp:''},
+  {num:10,title:'怎叹',note:'伞、丝巾 偏白色',sp:''},
+  {num:11,title:'化雪',note:'无伴舞',sp:''},
+  {num:12,title:'千年',note:'无伴舞',sp:''},
+  {num:13,title:'跳支夜的舞',note:'',sp:'纯跳·无音频'},
+  {num:14,title:'FA',note:'蕾丝蒙眼',sp:'五周年版'},
+  {num:15,title:'Focus',note:'',sp:'五周年版'},
+  {num:16,title:'Captain',note:'',sp:'五周年版'},
+  {num:17,title:'Whatever',note:'三人合唱',sp:'无音频'},
+  {num:18,title:'女团SOLO/换装',note:'',sp:'无音频'},
+  {num:19,title:'Starry',note:'骑自行车',sp:''},
+  {num:20,title:'Firework',note:'osmo互动',sp:''},
+  {num:21,title:'我想一直在',note:'',sp:''},
+  {num:22,title:'不降落的风',note:'',sp:'TBD'},
+  {num:23,title:'雨滴',note:'',sp:''},
+  {num:24,title:'你写下了我的名字',note:'需替换文字部分',sp:'文字待替换'},
+];
+
+const STAGES=[
+  {key:'arr',name:'编曲',fields:[
+    {key:'per',type:'text',label:'负责人',ph:'输入负责人'},
+    {key:'st',type:'status',label:'状态'},
+    {key:'stems',type:'toggle',label:'干声分轨已交',y:'已交',n:'未交'},
+    {key:'nk','nk':'arr-per arr-st arr-stems'}
+  ]},
+  {key:'intro',name:'衔接 Intro',fields:[
+    {key:'per',type:'text',label:'负责人',ph:'输入负责人'},
+    {key:'st',type:'status',label:'状态'},
+    {key:'stems',type:'toggle',label:'干声分轨已交',y:'已交',n:'未交'},
+    {key:'nk','nk':'intro-per intro-st intro-stems'}
+  ]},
+  {key:'bv',name:'和声 / BV',fields:[
+    {key:'per',type:'text',label:'负责人',ph:'输入负责人'},
+    {key:'st',type:'status',label:'状态'},
+    {key:'stems',type:'toggle',label:'干声分轨已交',y:'已交',n:'未交'},
+    {key:'nk','nk':'bv-per bv-st bv-stems'}
+  ]},
+  {key:'rec',name:'艺人预录 LV',fields:[
+    {key:'time',type:'text',label:'录音时间',ph:'待安排'},
+    {key:'st',type:'status',label:'录音状态'},
+    {key:'dry',type:'toggle',label:'干声已交',y:'已交',n:'未交'},
+    {key:'nk','nk':'rec-time rec-st rec-dry'}
+  ]},
+  {key:'edit',name:'音编',fields:[
+    {key:'per',type:'text',label:'负责人',ph:'输入负责人'},
+    {key:'lv',type:'toggle',label:'LV音编已交',y:'已交',n:'未交'},
+    {key:'bv',type:'toggle',label:'BV音编已交',y:'已交',n:'未交'},
+    {key:'nk','nk':'edit-per edit-lv edit-bv'}
+  ]},
+  {key:'mix',name:'混音（欧姆）',fields:[
+    {key:'ddl',type:'text',label:'DDL',ph:'待确认DDL'},
+    {key:'st',type:'status',label:'状态'},
+    {key:'stems',type:'toggle',label:'Stems已交',y:'已交',n:'未交'},
+    {key:'lv',type:'toggle',label:'LV已交',y:'已交',n:'未交'},
+    {key:'bv',type:'toggle',label:'BV已交',y:'已交',n:'未交'},
+    {key:'nk','nk':'mix-ddl mix-st mix-stems mix-lv mix-bv'}
+  ]},
+  {key:'pgm',name:'PGM（夏坚）',fields:[
+    {key:'ddl',type:'text',label:'DDL',ph:'待确认DDL'},
+    {key:'st',type:'status',label:'状态'},
+    {key:'ok',type:'bool',label:'文件OK',y:'已确认',n:'未确认'},
+    {key:'nk','nk':'pgm-ddl pgm-st pgm-ok'}
+  ]},
+  {key:'tc',name:'TC（朱莉）',fields:[
+    {key:'st',type:'status',label:'状态'},
+    {key:'ok',type:'bool',label:'时间戳OK',y:'已完成',n:'未完成'},
+    {key:'nk','nk':'tc-st tc-ok'}
+  ]},
+];
+
+function def(num){
+  const is8=num===8;
+  return{
+    arr:{per:is8?'陈隽一':'',st:is8?'已完成':'N/A',stems:is8},
+    intro:{per:'',st:'N/A',stems:false},
+    bv:{per:is8?'汶宸MOK':'',st:is8?'已完成':'N/A',stems:is8},
+    rec:{time:is8?'已完成':'',st:is8?'已完成':'N/A',dry:is8},
+    edit:{per:is8?'COOKIE(LV)/迪迪(BV)':'',lv:is8,bv:is8,st:'N/A'},
+    mix:{ddl:is8?'5月9日':'',st:is8?'进行中':'N/A',stems:false,lv:false,bv:false},
+    pgm:{ddl:'',st:'N/A',ok:false},
+    tc:{st:'N/A',ok:false},
+    cellNotes:{}
+  };
+}
+
+let D={};
+const EMBEDDED={"1": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "2": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "3": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "4": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "5": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "6": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "7": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "8": {"arr": {"per": "陈隽一", "st": "已完成", "stems": true}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "汶宸MOK", "st": "已完成", "stems": true}, "rec": {"time": "已完成", "st": "已完成", "dry": true}, "edit": {"per": "COOKIE(LV)/迪迪(BV)", "lv": true, "bv": true, "st": "N/A"}, "mix": {"ddl": "5月9日", "st": "进行中", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "9": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "10": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "11": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "12": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "13": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "14": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "15": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "16": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "17": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "18": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "19": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "20": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "21": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "22": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "23": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}, "24": {"arr": {"per": "", "st": "N/A", "stems": false}, "intro": {"per": "", "st": "N/A", "stems": false}, "bv": {"per": "", "st": "N/A", "stems": false}, "rec": {"time": "", "st": "N/A", "dry": false}, "edit": {"per": "", "lv": false, "bv": false, "st": "N/A"}, "mix": {"ddl": "", "st": "N/A", "stems": false, "lv": false, "bv": false}, "pgm": {"ddl": "", "st": "N/A", "ok": false}, "tc": {"st": "N/A", "ok": false}, "cellNotes": {}}};
+function load(){
+  let fromStore=false;
+  try{const s=localStorage.getItem('bkk26v2');if(s){D=JSON.parse(s);fromStore=true;}}catch(e){}
+  if(!fromStore){D=JSON.parse(JSON.stringify(EMBEDDED));}
+  // Migrate old data structure
+  SONGS.forEach(s=>{
+    const d=D[s.num];
+    if(!d)return;
+    if(d.edit){
+      if(d.edit.bv===undefined)d.edit.bv=d.edit.sub||false;
+      delete d.edit.st; delete d.edit.sub;
+    }
+    if(d.mix){
+      if(d.mix.lv===undefined)d.mix.lv=false;
+      if(d.mix.bv===undefined)d.mix.bv=false;
+      delete d.mix.client;
+    }
+  });
+  SONGS.forEach(s=>{if(!D[s.num])D[s.num]=def(s.num);if(!D[s.num].cellNotes)D[s.num].cellNotes={};});
+  if(fromStore){document.getElementById('srcBadge').textContent='本地编辑版';}
+  else{document.getElementById('srcBadge').textContent='发布版 · 最后更新 '+new Date().toLocaleString('zh-CN');}
+}
+function save(){
+  localStorage.setItem('bkk26v2',JSON.stringify(D));
+  const el=document.getElementById('saveInd');
+  el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2000);
+  document.getElementById('lastSave').textContent='最后更新 '+new Date().toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+const STATUSES=['已完成','进行中','待确认','未启动','TBD','N/A'];
+const ST_DOT={已完成:'d',进行中:'w',待确认:'w',未启动:'n',TBD:'t','N/A':'n'};
+const ST_COLOR={已完成:'var(--jade)',进行中:'var(--gold)',待确认:'var(--gold)',未启动:'var(--ink4)',TBD:'var(--red)','N/A':'var(--ink4)'};
+
+function stageStatus(num,stageKey){
+  const d=D[num][stageKey];
+  const st=d.st;
+  if(st==='已完成')return'd';
+  if(st==='进行中'||st==='待确认')return'w';
+  if(st==='TBD')return't';
+  return'n';
+}
+
+function getRowSt(num){
+  const d=D[num];
+  const sts=['arr','intro','bv','rec','edit','mix','pgm','tc'].map(k=>d[k].st).filter(s=>s!=='N/A');
+  if(sts.length===0)return'tbd';
+  if(sts.every(s=>s==='已完成'))return'done';
+  if(sts.some(s=>s==='TBD'))return'tbd';
+  if(sts.some(s=>s==='进行中'||s==='待确认'))return'wip';
+  return'pending';
+}
+
+function renderSongList(){
+  const list=document.getElementById('songList');
+  list.innerHTML=SONGS.map(s=>{
+    const cls=s.hl?' song-row hl':'song-row';
+    const badge=s.sp?`<span class="song-badge ${s.hl?'hl':s.sp.includes('TBD')?'warn':'info'}">${s.sp}</span>`:'';
+    const dots=['arr','intro','bv','rec','edit','mix','pgm','tc'].map(k=>{
+      const dot=stageStatus(s.num,k);
+      return`<span class="song-dot ${dot}"></span>`;
+    }).join('');
+    return`<div class="${cls}" data-status="${getRowSt(s.num)}" onclick="openModal(${s.num})">
+      <span class="song-num">${String(s.num).padStart(2,'0')}</span>
+      <div class="song-info">
+        <div class="song-title">《${s.title}》${badge}</div>
+        <div class="song-note">${s.note||''}</div>
+      </div>
+      <div class="song-dots">${dots}</div>
+      <span class="song-arrow">›</span>
+    </div>`;
+  }).join('');
+  updateStats();
+}
+
+function updateStats(){
+  let done=0,wip=0,wait=0,tbd=0;
+  SONGS.forEach(s=>{
+    const st=getRowSt(s.num);
+    if(st==='done')done++;
+    else if(st==='wip')wip++;
+    else if(st==='tbd')tbd++;
+    else wait++;
+  });
+  document.getElementById('s-done').textContent=done;
+  document.getElementById('s-wip').textContent=wip;
+  document.getElementById('s-wait').textContent=wait;
+  document.getElementById('s-tbd').textContent=tbd;
+}
+
+function isNA(stageData){
+  return stageData.st==='N/A'||stageData.st==='未启动'||stageData.st==='TBD';
+}
+
+function openModal(num){
+  const s=SONGS.find(x=>x.num===num);
+  const d=D[num];
+  let html=`<div class="modal-header">
+    <div><div class="modal-title">${String(num).padStart(2,'0')} · 《${s.title}》</div>
+    <div class="modal-sub">${s.note||''}${s.sp?' · '+s.sp:''}</div></div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>`;
+
+  STAGES.forEach(stage=>{
+    const sd=d[stage.key];
+    html+=`<div class="stage"><div class="stage-name">${stage.name}</div><div class="stage-fields">`;
+
+    stage.fields.forEach(f=>{
+      if(f.type==='nk'){
+        // note keys stored for note rendering
+        return;
+      }
+      if(f.type==='text'){
+        const v=sd[f.key]||'';
+        html+=`<div class="field wide"><span class="field-label">${f.label}</span>
+          <div class="field-val ${v?'':'empty'}" onclick="editField(${num},'${stage.key}','${f.key}',this,'${f.ph}')">${v||f.ph}</div></div>`;
+      }else if(f.type==='status'){
+        const v=sd.st;
+        const na=isNA(sd);
+        html+=`<div class="field"><span class="field-label">${f.label}</span>
+          <div class="field-val ${na?'n':v==='已完成'?'d':v==='进行中'||v==='待确认'?'w':'n'}" onclick="pickStatusInModal(${num},'${stage.key}',this)">${na?'—':v}</div></div>`;
+      }else if(f.type==='toggle'){
+        const na=isNA(sd);
+        if(na){
+          html+=`<div class="field"><span class="field-label">${f.label}</span><div class="st-na">—</div></div>`;
+        }else{
+          const v=sd[f.key];
+          html+=`<div class="field"><span class="field-label">${f.label}</span>
+            <div class="toggle" onclick="event.stopPropagation();togField(${num},'${stage.key}','${f.key}')">
+              <span class="${v?'on':''}">✓ ${f.y}</span><span class="${!v?'off':''}">✗ ${f.n}</span></div></div>`;
+        }
+      }else if(f.type==='bool'){
+        const na=isNA(sd);
+        if(na){
+          html+=`<div class="field"><span class="field-label">${f.label}</span><div class="st-na">—</div></div>`;
+        }else{
+          const v=sd[f.key];
+          html+=`<div class="field"><span class="field-label">${f.label}</span>
+            <div class="toggle" onclick="event.stopPropagation();togField(${num},'${stage.key}','${f.key}')">
+              <span class="${v?'on':''}">✓ ${f.y}</span><span class="${!v?'off':''}">${f.n}</span></div></div>`;
+        }
+      }
+    });
+
+    // Note field
+    const nkFull=stage.fields.find(f=>f.type==='nk');
+    const allNks=nkFull?nkFull.nk.split(' '):[];
+    html+=`</div>`;
+    allNks.forEach(nk=>{
+      const nv=(d.cellNotes&&d.cellNotes[nk])||'';
+      html+=`<textarea class="note-inp" rows="1" placeholder="备注…" data-num="${num}" data-nk="${nk}"
+        onblur="sn(${num},'${nk}',this.value)">${nv}</textarea>`;
+    });
+    html+=`</div>`;
+  });
+
+  document.getElementById('modal').innerHTML=html;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeModal(){
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function editField(num,stage,field,el,ph){
+  const cur=D[num][stage][field]||'';
+  if(el.querySelector('input'))return;
+  const origHTML=el.innerHTML;
+  el.innerHTML=`<input value="${cur.replace(/"/g,'&quot;')}" placeholder="${ph}" autofocus>`;
+  const inp=el.querySelector('input');
+  inp.focus();
+  const done=()=>{
+    D[num][stage][field]=inp.value.trim();
+    save();
+    openModal(num);
+  };
+  inp.addEventListener('blur',done);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();});
+  inp.addEventListener('click',e=>e.stopPropagation());
+}
+
+let modalPickerData=null;
+function pickStatusInModal(num,stage,el){
+  if(el.querySelector('.sp-options'))return;
+  const cur=D[num][stage].st;
+  let html='<div class="sp-options" style="margin-top:4px">';
+  STATUSES.forEach(st=>{
+    html+=`<span class="sp-opt ${st===cur?'sel':''}" onclick="event.stopPropagation();setStatus(${num},'${stage}','${st}')">${st}</span>`;
+  });
+  html+='</div>';
+  el.insertAdjacentHTML('afterend',html);
+  // Remove on next click outside
+  setTimeout(()=>document.addEventListener('click',function rm(){
+    const opts=document.querySelector('.sp-options');
+    if(opts)opts.remove();
+    document.removeEventListener('click',rm);
+  },{once:true,capture:true}),20);
+}
+
+function setStatus(num,stage,val){
+  D[num][stage].st=val;
+  save();
+  openModal(num);
+}
+
+function togField(num,stage,field){
+  D[num][stage][field]=!D[num][stage][field];
+  save();
+  openModal(num);
+}
+
+function sn(num,key,val){
+  if(!D[num].cellNotes)D[num].cellNotes={};
+  D[num].cellNotes[key]=val;
+  save();
+}
+
+function filt(type,btn){
+  document.querySelectorAll('.toolbar .btn').forEach(b=>{if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes('filt'))b.classList.remove('act');});
+  btn.classList.add('act');
+  document.querySelectorAll('#songList .song-row').forEach(tr=>{
+    tr.style.display=(type==='all'||tr.getAttribute('data-status')===type)?'':'none';
+  });
+}
+
+function exportData(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));
+  a.download=`bkk2026-${new Date().toISOString().slice(0,10)}.json`;a.click();
+}
+function importData(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{try{D=JSON.parse(ev.target.result);save();renderSongList();alert('导入成功');}catch(err){alert('JSON格式错误');}};
+  r.readAsText(f);e.target.value='';
+}
+
+load();renderSongList();
+document.getElementById('lastSave').textContent='最后更新 '+new Date().toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+</script>
+</body>
+</html>
